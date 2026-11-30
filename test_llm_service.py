@@ -19,7 +19,7 @@ class TestSciScreen(unittest.TestCase):
             "ERRO: Chave da API nao configurada."
         )
 
-    @patch("llm_service.os.getenv", return_value="chave_ficticia")
+    @patch("llm_service.os.getenv", side_effect=lambda nome, padrao=None: "chave_ficticia" if nome == "GROQ_API_KEY" else padrao)
     @patch("llm_service.Groq")
     def test_credencial_invalida(self, mock_groq, mock_getenv):
         resposta = httpx.Response(
@@ -45,7 +45,7 @@ class TestSciScreen(unittest.TestCase):
             "ERRO: Problema de autenticacao ou permissao."
         )
 
-    @patch("llm_service.os.getenv", return_value="chave_ficticia")
+    @patch("llm_service.os.getenv", side_effect=lambda nome, padrao=None: "chave_ficticia" if nome == "GROQ_API_KEY" else padrao)
     @patch("llm_service.Groq")
     def test_falha_comunicacao(self, mock_groq, mock_getenv):
         erro = APIConnectionError(
@@ -64,7 +64,7 @@ class TestSciScreen(unittest.TestCase):
             "ERRO: Falha de conexao com a API."
         )
 
-    @patch("llm_service.os.getenv", return_value="chave_ficticia")
+    @patch("llm_service.os.getenv", side_effect=lambda nome, padrao=None: "chave_ficticia" if nome == "GROQ_API_KEY" else padrao)
     @patch("llm_service.Groq")
     def test_resposta_valida(self, mock_groq, mock_getenv):
         mock_groq.return_value.chat.completions.create.return_value.choices = [
@@ -98,7 +98,7 @@ class TestSciScreen(unittest.TestCase):
             "ERRO: Chave da API nao configurada."
         )
 
-    @patch("llm_service.os.getenv", return_value="chave_ficticia")
+    @patch("llm_service.os.getenv", side_effect=lambda nome, padrao=None: "chave_ficticia" if nome == "GROQ_API_KEY" else padrao)
     @patch("llm_service.Groq")
     def test_servico_indisponivel(self, mock_groq, mock_getenv):
         resposta = httpx.Response(
@@ -121,7 +121,7 @@ class TestSciScreen(unittest.TestCase):
             "ERRO: Servico temporariamente indisponivel."
         )
 
-    @patch("llm_service.os.getenv", return_value="chave_ficticia")
+    @patch("llm_service.os.getenv", side_effect=lambda nome, padrao=None: "chave_ficticia" if nome == "GROQ_API_KEY" else padrao)
     @patch("llm_service.Groq")
     def test_limite_requisicoes(self, mock_groq, mock_getenv):
         resposta = httpx.Response(
@@ -144,7 +144,7 @@ class TestSciScreen(unittest.TestCase):
             "ERRO: Limite de requisicoes atingido."
         )
 
-    @patch("llm_service.os.getenv", return_value="chave_ficticia")
+    @patch("llm_service.os.getenv", side_effect=lambda nome, padrao=None: "chave_ficticia" if nome == "GROQ_API_KEY" else padrao)
     @patch("llm_service.Groq")
     def test_timeout(self, mock_groq, mock_getenv):
         erro = APITimeoutError(
@@ -160,7 +160,7 @@ class TestSciScreen(unittest.TestCase):
             "ERRO: Tempo limite de resposta da API excedido."
         )
 
-    @patch("llm_service.os.getenv", return_value="chave_ficticia")
+    @patch("llm_service.os.getenv", side_effect=lambda nome, padrao=None: "chave_ficticia" if nome == "GROQ_API_KEY" else padrao)
     @patch("llm_service.Groq")
     def test_resposta_vazia(self, mock_groq, mock_getenv):
         mock_groq.return_value.chat.completions.create.return_value.choices = [
@@ -184,7 +184,7 @@ class TestSciScreen(unittest.TestCase):
             "ERRO: A LLM retornou uma resposta vazia."
         )
 
-    @patch("llm_service.os.getenv", return_value="chave_ficticia")
+    @patch("llm_service.os.getenv", side_effect=lambda nome, padrao=None: "chave_ficticia" if nome == "GROQ_API_KEY" else padrao)
     @patch("llm_service.Groq")
     def test_resposta_inesperada(self, mock_groq, mock_getenv):
         mock_groq.return_value.chat.completions.create.return_value.choices = []
