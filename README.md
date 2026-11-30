@@ -4,21 +4,19 @@
 
 Ferramenta de apoio à triagem inicial de artigos científicos por meio da análise semântica de resumos com modelos de linguagem.
 
-Python 3.13 · GroqCloud API · **Em desenvolvimento**
+Python 3.13 · GroqCloud API · **Nível avançado em finalização**
 
 ---
 
 ## 01 | Visão geral
 
-A presença de palavras-chave em um resumo não garante que um estudo seja relevante para uma pergunta de pesquisa. O **SciScreen** foi concebido para apoiar a triagem inicial de literatura científica, comparando o conteúdo de um resumo com o objetivo e os critérios de elegibilidade definidos pelo pesquisador.
+A presença de palavras-chave em um resumo não garante que um estudo seja relevante para uma pergunta de pesquisa. O **SciScreen** foi concebido para pesquisadores e estudantes que realizam revisões de literatura científica, comparando o conteúdo de um resumo com o objetivo e os critérios de elegibilidade definidos pelo usuário.
 
-A ferramenta propõe uma classificação preliminar acompanhada de justificativa, evidências textuais e recomendação para a próxima etapa de avaliação.
+A LLM permite interpretar relações semânticas entre o resumo e os critérios, além da simples correspondência de palavras-chave. A ferramenta propõe uma classificação preliminar acompanhada de justificativa, evidências textuais e recomendação para a próxima etapa de avaliação.
 
 > O SciScreen não substitui a avaliação crítica do pesquisador nem determina a inclusão definitiva de um estudo.
 
 ## 02 | Funcionamento
-
-O programa recebe três entradas:
 
 | Entrada | Descrição |
 | --- | --- |
@@ -26,24 +24,27 @@ O programa recebe três entradas:
 | Critérios | Condições de inclusão e exclusão |
 | Resumo | Texto do abstract a ser avaliado |
 
-**Fluxo previsto**
-
 ```text
 Objetivo + Critérios + Resumo
              |
              v
-     Construção do prompt
+      Validação das entradas
              |
              v
-     Modelo de linguagem
+      Construção do prompt
              |
              v
- Classificação + Justificativa
-       + Evidências
-       + Próximo passo
+   Configuração e consulta à LLM
+             |
+             v
+      Validação da resposta
+             |
+             v
+  Classificação + Justificativa
+       + Evidências + Próximo passo
 ```
 
-Na versão inicial, cada execução processa um resumo fornecido no terminal.
+Cada execução processa um resumo no terminal. Entradas vazias são rejeitadas; falhas de configuração, autenticação, comunicação e resposta recebem mensagens controladas. Os logs registram etapas da execução no terminal, sem incluir deliberadamente credenciais, prompts ou respostas.
 
 ## 03 | Classificação
 
@@ -53,7 +54,7 @@ Na versão inicial, cada execução processa um resumo fornecido no terminal.
 | Potencialmente irrelevante | Há elementos que indicam incompatibilidade com os critérios |
 | Informações insuficientes | O resumo não permite uma avaliação preliminar fundamentada |
 
-As categorias são **recomendações de triagem**, não decisões definitivas de elegibilidade.
+As categorias são **recomendações de triagem**, não decisões definitivas de elegibilidade. O prompt orienta a preservação da terminologia científica, a apresentação de evidências literais e a distinção entre informações explícitas e inferências.
 
 ## 04 | Estrutura
 
@@ -64,6 +65,8 @@ projeto-p0/
 ├── llm_service.py
 ├── test_prompt.py
 ├── test_llm_service.py
+├── test_configuracao.py
+├── test_logs.py
 ├── teste_groq.py
 ├── teste_gemini.py
 ├── listar_modelos.py
@@ -77,31 +80,31 @@ projeto-p0/
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `main.py` | Receber entradas e apresentar o resultado |
+| `main.py` | Receber e validar entradas, registrar etapas e apresentar resultados |
 | `prompt_sciscreen.py` | Construir as instruções para a LLM |
-| `llm_service.py` | Carregar a configuração, consultar a API e validar a resposta |
+| `llm_service.py` | Carregar configurações, consultar a API, validar respostas e tratar falhas |
 | `test_prompt.py` | Testar a construção do prompt |
-| `teste_gemini.py` | Testar a comunicação com o Gemini |
+| `test_llm_service.py` | Testar respostas e falhas simuladas |
+| `test_configuracao.py` | Testar parâmetros externos e sua validação |
+| `test_logs.py` | Testar registros e proteção de informações em cenários simulados |
+| `teste_groq.py`, `teste_gemini.py` | Scripts experimentais de comunicação real, fora da suíte automatizada |
 | `listar_modelos.py` | Consultar modelos disponibilizados pela API |
-| `simulador.py` | Exibir uma saída fictícia, sem chamada à API |
-| `test_llm_service.py` | Testar o serviço de LLM com respostas e falhas simuladas |
-| `teste_groq.py` | Verificar a comunicação real com o GroqCloud |
-| `RELATORIO_EXECUCAO.md` | Documentar a evolução, os testes e as decisões técnicas |
+| `simulador.py` | Exibir saída fictícia sem chamada à API |
+| `RELATORIO_EXECUCAO.md` | Documentar evolução, testes e decisões técnicas |
 
 ### Organização do serviço LLM
 
 | Função | Responsabilidade |
 | --- | --- |
-| `carregar_configuracao()` | Ler e validar a credencial |
+| `carregar_configuracao()` | Ler a credencial |
+| `carregar_parametros()` | Ler e validar parâmetros da LLM |
 | `consultar_llm()` | Enviar a solicitação ao GroqCloud |
 | `extrair_resposta()` | Extrair e validar o conteúdo retornado |
 | `analisar_resumo()` | Coordenar o fluxo e tratar falhas |
 
-Os parâmetros do modelo foram centralizados: temperatura 0,2, timeout configurado de 30 s e limite de 1500 tokens de conclusão.
-
 ## 05 | Instalação
 
-**Pré-requisito:** Python 3.13 e acesso à internet para comunicação com a API.
+**Pré-requisitos:** Git, Python 3.13 e acesso à internet para instalação e comunicação real com a API. A validação foi realizada em Windows com Python 3.13.0.
 
 ### Clonar o repositório
 
@@ -110,274 +113,231 @@ git clone https://github.com/lazevsil-png/projeto-p0.git
 cd projeto-p0
 ```
 
+Durante a finalização do nível avançado, a versão validada encontra-se na branch `desenvolvimento-avancado`. Para reproduzir especificamente essa versão antes da integração à main, execute `git switch desenvolvimento-avancado` após clonar.
+
 ### Criar o ambiente virtual
 
 ```bash
 python -m venv .venv
 ```
 
-Ative o ambiente virtual no **Prompt de Comando do Windows (CMD)**:
-
-```cmd
-.venv\Scripts\activate
-```
-
-### Instalar as dependências
-
-Com o ambiente virtual ativado, execute:
+Os comandos abaixo utilizam o Git Bash no Windows, sem necessidade de ativação do ambiente virtual:
 
 ```bash
-python -m pip install -r requirements.txt
+.venv/Scripts/python.exe --version
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe -m pip check
 ```
 
-As dependências principais do projeto são:
+Alternativamente, no CMD do Windows, ative o ambiente com `.venv\Scripts\activate` e utilize `python` no lugar de `.venv/Scripts/python.exe`.
 
-- `groq`: comunicação com a API do GroqCloud;
-- `python-dotenv`: carregamento das variáveis de ambiente;
-- `google-genai`: biblioteca mantida para os testes experimentais anteriores com Gemini.
+| Componente | Versão observada na validação |
+| --- | --- |
+| Python | 3.13.0 |
+| groq | 1.7.0 |
+| python-dotenv | 1.2.4 |
+| google-genai | 3.6.1 |
+| httpx | 0.29.0 |
+| pip | 24.2 |
+
+As três primeiras bibliotecas listadas estão fixadas no `requirements.txt`; `httpx` foi instalado como dependência transitiva e também é utilizado nos testes. `google-genai` permanece para os experimentos anteriores com Gemini.
+
+### Verificar a instalação sem credenciais
+
+```bash
+.venv/Scripts/python.exe -m unittest discover -p "test_*.py" -v
+```
+
+A suíte contém 28 testes automatizados e não exige credenciais nem chamadas reais à API. O padrão explícito evita importar os scripts experimentais `teste_groq.py` e `teste_gemini.py`.
 
 ### Configurar a chave de API
 
-O SciScreen utiliza o **GroqCloud** como provedor principal de LLM, com o modelo `openai/gpt-oss-20b`.
+Obtenha uma chave no [GroqCloud Console](https://console.groq.com/keys). No Git Bash:
 
-Para utilizar o serviço, é necessário obter uma chave de API no [GroqCloud Console](https://console.groq.com/keys).
-
-Na raiz do projeto, crie um arquivo `.env` a partir do modelo `.env.example`.
-
-No **CMD do Windows**, é possível criar a cópia com:
-
-```cmd
-copy .env.example .env
+```bash
+cp .env.example .env
+notepad .env
 ```
 
-Abra o arquivo `.env` e substitua o valor de exemplo pela sua chave válida:
+No CMD, o comando equivalente para copiar é `copy .env.example .env`.
+
+Substitua somente o valor de exemplo de `GROQ_API_KEY` pela chave válida, mantendo o nome da variável e o sinal de igualdade. Salve o arquivo como `.env`, na raiz do projeto, em UTF-8.
 
 ```dotenv
 GROQ_API_KEY=SUA_CHAVE_GROQ_AQUI
+LLM_MODEL=openai/gpt-oss-20b
+LLM_TIMEOUT=30.0
+LLM_TEMPERATURE=0.2
+LLM_MAX_TOKENS=1500
 ```
 
-A variável `GEMINI_API_KEY` é opcional e utilizada apenas nos testes experimentais anteriores com Gemini.
-
-**Segurança:** nunca publique o arquivo `.env` ou suas credenciais reais. O arquivo está incluído no `.gitignore` para evitar seu versionamento.
-
-A utilização da API está sujeita aos limites e às condições do plano disponibilizado pelo provedor.
-
-### Verificação de segurança
-
-Foram realizadas verificações direcionadas no repositório local:
-
-| Verificação | Resultado |
+| Variável | Finalidade e valor padrão |
 | --- | --- |
-| Arquivo `.env` no histórico local | Não identificado |
-| Padrões de chaves GroqCloud no histórico | Não identificados |
-| Padrões de chaves Gemini no histórico | Não identificados |
-| Regra de exclusão no `.gitignore` | Confirmada |
-| Rastreamento atual do `.env` | Não identificado |
+| `LLM_MODEL` | Modelo: `openai/gpt-oss-20b` |
+| `LLM_TIMEOUT` | Timeout configurado: 30 s |
+| `LLM_TEMPERATURE` | Temperatura: 0,2 |
+| `LLM_MAX_TOKENS` | Limite de tokens de conclusão: 1500 |
 
-A inspeção foi limitada aos padrões pesquisados e ao histórico local disponível; não constitui uma auditoria exaustiva de segurança.
+Os parâmetros podem ser alterados sem modificar o núcleo da aplicação. O modelo deve ser não vazio, o timeout positivo e finito, a temperatura entre 0 e 2 e o limite de tokens um inteiro positivo. Restrições adicionais podem ser impostas pelo provedor. `GEMINI_API_KEY` é opcional e não é necessária para o fluxo principal.
 
-### Verificar a instalação
-
-Para verificar o funcionamento do serviço de LLM e a construção do prompt após a instalação das dependências, execute:
+Se a chave não for reconhecida, verifique o nome e o preenchimento da variável sem revelar seu valor:
 
 ```bash
-python -m unittest test_prompt test_llm_service -v
+.venv/Scripts/python.exe -c "from dotenv import dotenv_values; c = dotenv_values('.env'); print('Variavel encontrada:', 'GROQ_API_KEY' in c); print('Valor preenchido:', bool(c.get('GROQ_API_KEY')))"
 ```
 
-Esse comando executa 11 testes automatizados utilizando simulações, sem realizar chamadas reais à API e sem exigir uma chave de API configurada.
+O resultado esperado é `True` nas duas verificações; isso não confirma a validade da credencial perante a API.
 
-O procedimento de clonagem, criação do ambiente virtual, instalação das dependências e execução dos cinco testes da versão básica foi verificado com sucesso em um ambiente independente, utilizando Windows e Python 3.13.
-
-Para executar a aplicação com uma análise real, consulte a seção **06 | Execução e testes**.
+**Segurança:** nunca publique o `.env` ou credenciais reais. O arquivo está incluído no `.gitignore`. O uso da API está sujeito aos limites e condições do provedor. Os dados inseridos para análise real são enviados ao serviço externo; evite conteúdo confidencial ou pessoal.
 
 ## 06 | Execução e testes
 
-Com o ambiente configurado, execute:
+### Executar a aplicação
 
 ```bash
-python main.py
+.venv/Scripts/python.exe main.py
 ```
 
-O programa solicitará três informações:
-
-1. Objetivo da revisão de literatura;
-2. Critérios de inclusão e exclusão;
-3. Resumo científico (abstract).
-
-Após validar as entradas, o SciScreen constrói um prompt e o envia à API do GroqCloud, utilizando o modelo `openai/gpt-oss-20b`.
-
-A resposta é apresentada no terminal, com uma avaliação preliminar da relevância do estudo.
+Informe o objetivo da revisão, os critérios de inclusão e exclusão e o abstract. A resposta é apresentada no terminal. Os registros de execução indicam etapas e falhas, sem criar um arquivo persistente de logs pela configuração da aplicação.
 
 ### Testes automatizados
 
-Para executar os testes do serviço de LLM:
+```bash
+.venv/Scripts/python.exe -m unittest discover -p "test_*.py" -v
+```
+
+| Módulo | Testes | Escopo |
+| --- | ---: | --- |
+| `test_llm_service.py` | 10 | Credencial ausente, vazia ou inválida, comunicação, indisponibilidade, limite de requisições, timeout e respostas válidas, vazias ou inesperadas |
+| `test_prompt.py` | 7 | Inclusão dos dados e presença das instruções científicas no prompt |
+| `test_configuracao.py` | 8 | Valores padrão, personalizados, inválidos e bloqueio de consulta com configuração inválida |
+| `test_logs.py` | 3 | Registros de sucesso e falhas sem exposição dos dados fictícios testados |
+| **Total** | **28** | **Sem chamadas reais à API** |
+
+| Nível | Resultado registrado |
+| --- | --- |
+| Básico | 5/5 em ambiente virtual independente |
+| Intermediário | 11/11 no ambiente de desenvolvimento |
+| Avançado | 28/28 em novo ambiente virtual independente |
+
+### Validação em ambiente limpo — 30/11/2026
+
+A branch `desenvolvimento-avancado`, no commit `8ac40fc`, foi clonada em um novo diretório no mesmo computador Windows. Um novo ambiente virtual foi criado e as dependências foram instaladas a partir do `requirements.txt`.
+
+| Verificação | Resultado observado |
+| --- | --- |
+| Instalação das dependências | Concluída |
+| Descoberta genérica dos testes | 30 registros, 2 erros de importação |
+| Descoberta com `test_*.py` | 28 testes aprovados em 0,029 s |
+| Execução sem credencial | Mensagem controlada de chave ausente |
+| Execução com credencial fictícia inválida | Mensagem controlada de autenticação ou permissão |
+| Execução com credencial válida | Resposta real recebida e apresentada |
+
+A descoberta genérica importou dois scripts experimentais que exigem credenciais. A restrição do padrão resolveu a ocorrência sem alterar o código. Na configuração inicial da chave, a variável não foi reconhecida; após revisão do `.env`, as verificações de presença e preenchimento retornaram `True`, e a chamada real foi bem-sucedida. A causa específica da inconsistência de configuração não foi determinada.
+
+No nível básico, três testes inicialmente dependiam de credenciais locais. A correção foi publicada no commit `b350cb2` e verificada em ambiente independente. O histórico detalhado está no [Relatório de Execução](RELATORIO_EXECUCAO.md).
+
+### Verificação de segurança
 
 ```bash
-python -m unittest test_llm_service.py -v
+git check-ignore -v .env
+git ls-files -- .env
+git log --all --oneline -- .env
+git log --all --oneline -G 'gsk_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{35}'
 ```
 
-Os dez testes do serviço de LLM verificam:
-
-- Ausência da chave de API;
-- Credencial inválida (HTTP 401);
-- Falha de comunicação;
-- Retorno de uma resposta válida;
-- Credencial contendo apenas espaços;
-- Serviço indisponível (HTTP 503);
-- Limite de requisições (HTTP 429);
-- Timeout;
-- Resposta vazia;
-- Resposta em formato inesperado.
-
-Os testes utilizam simulações e não realizam chamadas reais à API, sendo independentes da configuração de credenciais reais.
-
-**Resultados históricos do nível básico:**
-
-| Ambiente | Testes aprovados |
-| --- | ---: |
-| Ambiente original após correção | 4/4 |
-| Ambiente virtual independente após correção | 4/4 |
-| Ambiente independente com código atualizado pelo GitHub | 4/4 |
-
-**Resultado da verificação da versão publicada:**
-
-```text
-Ran 4 tests in 0.005s
-
-OK
-```
-
-A primeira execução em ambiente limpo revelou uma dependência não intencional das credenciais locais em três testes. A falha foi corrigida por meio da simulação explícita da leitura da chave de API.
-
-A correção foi publicada no commit `b350cb2` e verificada novamente utilizando o código obtido diretamente do GitHub.
-
-O processo de diagnóstico, correção e reteste está documentado no [Relatório de Execução](RELATORIO_EXECUCAO.md).
-
-Para executar os testes da construção do prompt:
-
-```bash
-python -m unittest test_prompt.py
-```
-
-Para executar os 11 testes conjuntamente:
-
-```bash
-python -m unittest test_prompt test_llm_service -v
-```
-
-**Resultado histórico do nível básico em ambiente virtual independente:** cinco testes aprovados (5/5), sem falhas. Os quatro testes do serviço de LLM e o teste de construção do prompt não exigem chamadas reais à API.
-
-**Nível intermediário:** 11 testes automatizados aprovados (11/11), sem falhas, no ambiente local de desenvolvimento. Os novos cenários foram implementados no commit `4cf1e27`. A reprodução em ambiente independente permanece pendente.
+A regra de exclusão foi confirmada e não foram identificados rastreamento do `.env` ou correspondências aos padrões pesquisados no histórico acessível. A inspeção é direcionada e não constitui auditoria exaustiva.
 
 ### Demonstração sem API
 
-Para visualizar uma saída fictícia, execute:
-
 ```bash
-python simulador.py
+.venv/Scripts/python.exe simulador.py
 ```
 
-O simulador não consulta uma LLM e não deve ser confundido com uma análise real.
+O simulador apresenta uma saída fictícia e não realiza análise real por LLM.
 
-### Estado da integração
+### Exemplo de execução real
 
-A integração com o GroqCloud foi executada com sucesso, incluindo uma chamada real à LLM e a apresentação da análise no terminal.
-
-A aplicação também demonstrou validação de entradas obrigatórias e tratamento de falhas simuladas.
-
-Após a refatoração, uma nova chamada real com resumo fictício sobre voltametria de onda quadrada e GSR retornou uma classificação coerente, mas traduziu incorretamente `lead` (chumbo) como prata na justificativa. As evidências textuais preservaram o trecho original. A precisão científica das classificações ainda não foi avaliada sistematicamente.
-
-### Exemplo de utilização
-
-O exemplo a seguir é ilustrativo e demonstra como fornecer as informações solicitadas pelo programa.
+Registro de 30/11/2026, em ambiente independente, utilizando um abstract fictício elaborado para demonstração.
 
 **Objetivo da revisão:**
 
-Identificar estudos que utilizam técnicas analíticas para a caracterização de resíduos de disparo de arma de fogo (GSR).
+Investigar a aplicacao de sensores eletroquimicos na deteccao de residuos de disparo (GSR).
 
 **Critérios de inclusão e exclusão:**
 
-Incluir estudos experimentais que caracterizem GSR por técnicas instrumentais. Excluir trabalhos sem análise de resíduos de disparo.
+Incluir estudos experimentais que utilizem tecnicas eletroquimicas para detectar componentes de GSR. Excluir estudos exclusivamente opticos ou microscopicos.
 
 **Abstract:**
 
-This study investigates gunshot residue particles collected from firearm discharge using scanning electron microscopy coupled with energy-dispersive X-ray spectroscopy (SEM-EDS). The elemental composition and morphology of the particles were evaluated.
+This study investigates the application of square-wave voltammetry for detecting lead and antimony in gunshot residue samples using modified carbon electrodes. The proposed method demonstrated promising analytical sensitivity for forensic applications.
 
-**Exemplo ilustrativo de resposta:**
+**Resposta real registrada:**
 
-```text
-Classificação: Potencialmente relevante
+> **CLASSIFICACAO:** Potencialmente relevante
+>
+> **JUSTIFICATIVA:** O abstract descreve o uso de voltametria em onda quadrada, uma técnica eletroquímica, para detectar os elementos lead (Pb) e antimony (Sb) em amostras de resíduos de disparo (GSR). Isso atende ao objetivo da revisão de investigar sensores eletroquímicos para GSR e aos critérios de inclusão de estudos experimentais que empregam técnicas eletroquímicas. Não há menção a métodos ópticos ou microscópicos, portanto não há evidência de exclusão.
+>
+> **EVIDENCIAS:**
+> - “This study investigates the application of square-wave voltammetry for detecting lead and antimony in gunshot residue samples using modified carbon electrodes.”
+> - “The proposed method demonstrated promising analytical sensitivity for forensic applications.”
+>
+> **RECOMENDACAO:** Recomenda‑se a leitura do texto completo para avaliar detalhes metodológicos, desempenho do sensor, e validação prática. A decisão final de inclusão deve ser feita por avaliação humana após análise completa.
 
-Justificativa:
-O estudo apresenta caracterização instrumental de
-resíduos de disparo, compatível com o objetivo da revisão.
-
-Evidência textual:
-"The elemental composition and morphology of the
-particles were evaluated."
-
-Próximo passo:
-Consultar o texto completo para verificar os
-procedimentos experimentais e os critérios de elegibilidade.
-```
-
-A resposta acima é ilustrativa e não representa uma saída registrada de uma execução real. Resultados produzidos pela LLM podem variar.
-
-O SciScreen oferece apoio à triagem inicial; a decisão de elegibilidade permanece sob responsabilidade do pesquisador.
+No nível intermediário, uma execução com o mesmo abstract traduziu incorretamente `lead` (chumbo) como prata. Na execução avançada acima, os elementos e símbolos foram identificados corretamente. O resultado é favorável, mas não demonstra causalidade nem precisão científica geral. A ausência de menção a um método no resumo não comprova sua ausência no estudo. Respostas da LLM podem variar.
 
 ## 07 | Limitações
 
-- A qualidade da triagem depende da clareza dos objetivos e critérios fornecidos pelo pesquisador.
-- Resumos científicos podem omitir informações necessárias para avaliar a elegibilidade de um estudo.
-- A LLM pode produzir interpretações incorretas, classificações inconsistentes ou justificativas sem suporte no texto.
+- A qualidade da triagem depende dos objetivos, critérios e informações presentes no resumo.
+- A LLM pode produzir interpretações incorretas, classificações inconsistentes ou justificativas sem suporte textual.
+- A validação estrutural da resposta não verifica automaticamente sua correção científica nem a fidelidade de todas as citações.
+- Os testes automatizados verificam cenários específicos do código e a construção do prompt, não a precisão científica da LLM.
 - A aplicação processa um resumo por execução e não realiza buscas automáticas em bases científicas.
-- A comunicação com o GroqCloud depende de conexão com a internet, credencial válida, disponibilidade do serviço e limites de utilização da API.
-- Os testes automatizados verificam o comportamento do código em cenários específicos, mas não demonstram a precisão científica das classificações.
-- A instalação das dependências e os cinco testes automatizados do nível básico foram verificados em ambiente virtual independente, utilizando Windows e Python 3.13. A reprodução dos 11 testes da versão intermediária e a compatibilidade com outros sistemas operacionais ainda não foram verificadas.
-- As versões das dependências diretas estão especificadas no arquivo `requirements.txt`, mas as dependências transitivas não estão integralmente fixadas.
+- A análise real depende da internet, de credencial válida, da disponibilidade e dos limites do provedor.
+- A proteção de dados nos logs foi testada em cenários específicos; não constitui garantia abrangente de segurança.
+- A validação independente foi realizada no mesmo computador Windows; outros sistemas operacionais não foram verificados.
+- As dependências transitivas não estão integralmente fixadas.
 
-O SciScreen é uma ferramenta de apoio à triagem preliminar. A decisão final de inclusão ou exclusão de artigos permanece sob responsabilidade do pesquisador.
+A decisão final de inclusão ou exclusão permanece sob responsabilidade do pesquisador.
 
 ## 08 | Desenvolvimento
 
-O SciScreen está sendo desenvolvido no âmbito do **P0 — Primeiro fluxo com LLM**, da capacitação do **Instituto Hardware BR**.
+Projeto desenvolvido no âmbito do **P0 — Primeiro fluxo com LLM**, da capacitação do **Instituto Hardware BR**.
 
-O projeto utiliza Python 3.13 e integra o modelo `openai/gpt-oss-20b` por meio da API do GroqCloud.
+| Nível | Evidência |
+| --- | --- |
+| Básico | [p0-basico](https://github.com/lazevsil-png/projeto-p0/tree/p0-basico) |
+| Intermediário | [p0-intermediario](https://github.com/lazevsil-png/projeto-p0/tree/p0-intermediario) |
+| Avançado | Implementação e validação independente concluídas; publicação final pendente |
 
-O desenvolvimento contempla entrada e validação de dados, construção de prompts, comunicação com a LLM, proteção de credenciais e testes automatizados.
+O nível intermediário foi integrado pelo [pull request #1](https://github.com/lazevsil-png/projeto-p0/pull/1), commit de merge `8fa541c`.
 
-### Progresso do desenvolvimento
+| Commit avançado | Implementação |
+| --- | --- |
+| `3ccabf6` | Externalização e validação de parâmetros |
+| `ec5c3c6` | Logs e testes de proteção de dados |
+| `8ac40fc` | Aprimoramento do prompt científico e ampliação dos testes |
 
-- [x] Implementação do fluxo principal.
-- [x] Integração com a API GroqCloud.
-- [x] Execução de uma chamada real à LLM.
-- [x] Validação de entradas obrigatórias.
-- [x] Configuração da proteção local das credenciais.
-- [x] Implementação dos testes automatizados do serviço de LLM.
-- [x] Publicação do código-fonte no GitHub.
-- [x] Instalação das dependências em ambiente virtual independente.
-- [x] Correção das falhas identificadas nos testes em ambiente limpo.
-- [x] Aprovação dos quatro testes do serviço de LLM com a versão publicada no GitHub.
-- [x] Aprovação dos cinco testes automatizados em ambiente independente.
-- [x] Verificação direcionada de segurança das credenciais no histórico local e no estado atual do Git.
-- [ ] Consolidação das evidências dos níveis da capacitação.
-- [x] Publicação da tag `p0-basico`.
-- [x] Criação da branch `desenvolvimento-intermediario`.
-- [x] Refatoração do serviço LLM e ampliação para 11 testes.
-- [x] Execução real após a refatoração.
-- [x] Aprovação dos 11 testes automatizados no ambiente local.
-- [ ] Reprodução da versão intermediária em ambiente independente.
-- [x] Integração da branch por pull request #1 (commit `8fa541c`).
-- [ ] Publicação da tag `p0-intermediario`.
-- [ ] Publicação da tag `p0-avancado`.
+- [x] Fluxo principal e integração real com a LLM.
+- [x] Validação de entradas e tratamento de falhas.
+- [x] Proteção local de credenciais e verificações direcionadas do histórico.
+- [x] Publicação das tags básica e intermediária.
+- [x] Configuração externa e logs de execução.
+- [x] Ampliação para 28 testes automatizados.
+- [x] Instalação, testes e execução real em ambiente independente.
+- [ ] Consolidação final do relatório de execução.
 - [ ] Vídeo demonstrativo.
-- [ ] Conclusão das demais atividades da capacitação.
+- [ ] Integração final à main e publicação da tag `p0-avancado`.
+- [ ] Entrega e demais atividades da capacitação.
 
-A evolução do projeto, as decisões técnicas, os testes realizados e as limitações identificadas estão documentados no [Relatório de Execução](RELATORIO_EXECUCAO.md).
+Consulte o [Relatório de Execução](RELATORIO_EXECUCAO.md) para a evolução, decisões técnicas, evidências e limitações.
 
-**Situação atual:** fluxo principal funcional, integração real com a LLM demonstrada após a refatoração, cinco testes do nível básico aprovados em ambiente independente e 11 testes do nível intermediário aprovados no ambiente local. As melhorias foram integradas à branch principal pelo pull request #1 (commit `8fa541c`).
+## 09 | Demonstração
+
+Vídeo demonstrativo: publicação pendente. O link será inserido antes da entrega final.
 
 ---
 
 **SciScreen.**
+
 *Research support, not automated scientific judgment.*
