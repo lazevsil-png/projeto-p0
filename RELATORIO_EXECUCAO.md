@@ -238,7 +238,7 @@ Comando executado no ambiente original:
 python -m unittest test_prompt test_llm_service -v
 ```
 
-A execução local apresentou `Ran 11 tests` e status final `OK`, confirmando a aprovação dos 11 testes, sem falhas. O tempo de execução não foi registrado. Os testes do serviço utilizam simulações, sem chamadas reais à API. A reprodução dos 11 testes em ambiente independente permanece pendente.
+A execução local apresentou `Ran 11 tests` e status final `OK`, confirmando a aprovação dos 11 testes, sem falhas. O tempo de execução não foi registrado. Os testes do serviço utilizam simulações, sem chamadas reais à API. A versão intermediária isolada não foi novamente testada em ambiente independente; seus cenários foram incorporados à suíte avançada, posteriormente reproduzida.
 
 ### 4.8. Validação da integração real após a refatoração
 
@@ -252,90 +252,125 @@ A aplicação retornou a classificação “Potencialmente relevante”, apresen
 
 Entretanto, a justificativa mencionou “prata e antimony”, enquanto o resumo indicava *lead and antimony* (chumbo e antimônio). A classificação foi coerente com os critérios, mas a interpretação química apresentou um erro factual. O resultado foi preservado como evidência de que uma resposta estruturalmente adequada pode conter imprecisões científicas. A execução não constitui validação da precisão científica do modelo.
 
+### 4.9. Nível Avançado — Entrega reproduzível
+
+Na branch `desenvolvimento-avancado`, foram externalizados os parâmetros de geração e adicionadas validações locais, registros de execução e instruções científicas ao prompt.
+
+| Variável | Valor padrão | Validação local |
+|---|---|---|
+| `LLM_MODEL` | `openai/gpt-oss-20b` | Não vazio |
+| `LLM_TIMEOUT` | 30.0 s | Positivo e finito |
+| `LLM_TEMPERATURE` | 0.2 | Entre 0 e 2 |
+| `LLM_MAX_TOKENS` | 1500 | Inteiro positivo |
+
+A função `carregar_parametros()` permite alterar essas configurações sem editar o núcleo da aplicação. Os limites específicos do modelo continuam sujeitos ao provedor. O timeout não representa necessariamente a duração total da solicitação, devido às possíveis tentativas do SDK.
+
+Os logs registram etapas e falhas com mensagens predefinidas, sem registrar deliberadamente chaves, prompts, respostas ou exceções brutas. Os testes verificam esse comportamento em cenários simulados; não constituem auditoria de bibliotecas externas.
+
+O prompt passou a orientar a preservação de terminologia científica, símbolos e evidências literais, a distinção entre informação explícita e inferência e a avaliação humana final. O resumo é tratado como dado, não como instrução; isso não garante proteção contra manipulação do prompt.
+
+| Commit | Alteração |
+|---|---|
+| `3ccabf6` | Externalização e validação de parâmetros |
+| `ec5c3c6` | Logs e testes de proteção de dados |
+| `8ac40fc` | Aprimoramento do prompt e ampliação dos testes |
+
+### 4.10. Validação independente do nível avançado — 30/11/2026
+
+A branch avançada foi publicada e clonada em um novo diretório no mesmo computador Windows. Foi criado um ambiente virtual independente e instalado exclusivamente o conjunto de dependências declarado em `requirements.txt`.
+
+| Componente | Versão observada |
+|---|---|
+| Python | 3.13.0 |
+| pip | 24.2 |
+| groq | 1.7.0 |
+| python-dotenv | 1.2.4 |
+| google-genai | 3.6.1 |
+| httpx (dependência transitiva utilizada nos testes) | 0.29.0 |
+
+Comandos utilizados no Git Bash:
+
+```bash
+git clone --branch desenvolvimento-avancado https://github.com/lazevsil-png/projeto-p0.git
+cd projeto-p0
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe -m unittest discover -p "test_*.py" -v
+```
+
+A instalação foi bem-sucedida. A verificação `pip check` foi confirmada verbalmente como compatível, sem transcrição literal da saída.
+
+**Ocorrência 1 — Descoberta automática de testes.** O comando inicial `unittest discover -v` importou também `teste_gemini.py` e `teste_groq.py`, scripts experimentais que exigem credenciais. A execução registrou 30 itens em 0,037 s, com dois erros de importação. Os 28 testes da suíte propriamente dita apresentaram `ok`. A descoberta foi restringida ao padrão `test_*.py`, preservando os scripts experimentais. O reteste registrou 28 testes em 0,029 s, com aprovação confirmada pela desenvolvedora. Não houve alteração do código-fonte para essa correção.
+
+| Arquivo | Testes aprovados |
+|---|---:|
+| `test_configuracao.py` | 8/8 |
+| `test_llm_service.py` | 10/10 |
+| `test_logs.py` | 3/3 |
+| `test_prompt.py` | 7/7 |
+| Total | 28/28 |
+
+**Ocorrência 2 — Configuração da credencial.** Após copiar `.env.example` para `.env` e editar a chave, a aplicação ainda informou ausência de credencial. A localização e o nome do arquivo foram confirmados. Uma inspeção com `dotenv_values`, exibindo apenas indicadores booleanos, retornou `False / False` para existência e preenchimento de `GROQ_API_KEY`. Após revisar e salvar a configuração, retornou `True / True`. A execução real foi bem-sucedida. A causa específica da edição inicial não foi determinada; nenhuma credencial foi exibida na verificação.
+
+### 4.11. Evidências de execução
+
+| Cenário | Entrada ou condição | Resultado esperado | Resultado observado |
+|---|---|---|---|
+| Entrada vazia | Campos obrigatórios vazios, ambiente original | Rejeição local | Mensagem de campos obrigatórios e encerramento |
+| Credencial ausente | Ambiente independente sem chave | Mensagem controlada | Chave da API não configurada, 11:35:09 |
+| Credencial inválida | Chave fictícia temporária, chamada real | Falha de autenticação tratada | Problema de autenticação ou permissão, 11:36:16 |
+| Falha de comunicação | Exceção simulada | Mensagem de conexão | Teste aprovado |
+| Timeout, limite e indisponibilidade | Respostas ou exceções simuladas | Mensagens específicas | Testes aprovados |
+| Resposta vazia ou inesperada | Resposta simulada | Rejeição controlada | Testes aprovados |
+| Configuração inválida | Parâmetros locais inválidos | Rejeição sem chamada | Testes aprovados |
+| Logs | Dados fictícios sensíveis e falhas simuladas | Não exposição nos registros testados | 3 testes aprovados |
+| Prompt | Objetivo, critérios e resumo fictícios | Inclusão dos dados e instruções | 7 testes aprovados |
+| Entrada válida | Resumo fictício da seção 4.8, chave válida | Análise real estruturada | Classificação, justificativa, evidências e recomendação, 11:44:33 |
+
+Na execução real independente, o objetivo foi investigar sensores eletroquímicos para GSR, incluindo estudos experimentais eletroquímicos e excluindo estudos exclusivamente ópticos ou microscópicos. Foi utilizado o mesmo resumo fictício da seção 4.8.
+
+A classificação foi “Potencialmente relevante”. A justificativa identificou corretamente `lead (Pb)` e `antimony (Sb)`, e as duas frases do resumo foram reproduzidas como evidências. A recomendação indicou leitura integral e decisão humana. Os logs registraram envio às 11:44:32 e resposta às 11:44:33, sem traceback. Esses horários têm resolução de segundos e não constituem benchmark de latência.
+
+O erro de tradução observado no nível intermediário não se repetiu nessa execução nem na execução avançada anterior no ambiente original. Isso constitui evidência pontual favorável, não demonstra causalidade isolada do prompt nem precisão científica geral.
+
+Foram repetidas verificações direcionadas do `.gitignore`, rastreamento do `.env` e histórico acessível do Git. Não foram reportadas correspondências nos padrões pesquisados de credenciais. A inspeção não é exaustiva.
+
 ## 5. Decisões técnicas
 
-A aplicação utiliza Python por sua simplicidade e disponibilidade de bibliotecas para integração com serviços de LLM.
+| Decisão | Alternativa considerada | Justificativa |
+|---|---|---|
+| Python e terminal | Interface gráfica ou web | Manter escopo pequeno e concentrar o esforço na integração programática |
+| GroqCloud como provedor principal | Continuar com Gemini | Dificuldades de disponibilidade nos experimentos iniciais; fluxo real demonstrado com GroqCloud |
+| Serviço modular e parâmetros externos | Função única e constantes internas | Facilitar testes, manutenção e alteração de configuração |
+| Testes simulados e chamadas reais complementares | Depender apenas de chamadas reais | Reproduzir falhas sem credenciais e verificar separadamente a integração |
+| Restringir descoberta a `test_*.py` | Mover scripts experimentais | Evitar importação indevida preservando estrutura e histórico |
 
-A interface por terminal foi escolhida para manter o escopo compatível com o objetivo do P0, sem acrescentar complexidade de interface gráfica.
-
-A separação entre construção do prompt, integração com a API e execução principal facilita a manutenção e os testes.
-
-O uso de variáveis de ambiente evita inserir credenciais diretamente no código-fonte.
-
-Os testes com simulações permitem verificar situações de falha sem depender da disponibilidade do serviço externo.
-
-A simulação explícita da leitura das credenciais foi adotada para garantir a independência dos testes em relação às configurações locais.
-
-A criação de um ambiente virtual separado permitiu verificar a instalação e a execução dos testes sem comprometer o ambiente original de desenvolvimento.
-
-O controle de versão com Git e GitHub permitiu registrar a evolução do projeto, identificar a versão corrigida e verificar o comportamento do código efetivamente publicado.
-
-A separação do serviço em funções foi escolhida em vez de manter uma função única, para facilitar a manutenção e a identificação de falhas. A diferenciação de timeout e conexão permite mensagens mais específicas sem aumentar o escopo funcional.
+A proteção por `.env` e `.gitignore`, os logs com mensagens fixas e a validação em novo ambiente virtual complementaram essas decisões. O Git permitiu registrar a evolução e integrar o nível intermediário por pull request.
 
 ## 6. Limitações identificadas
 
-O SciScreen não realiza uma avaliação científica definitiva dos artigos.
+O SciScreen processa um resumo por execução e não realiza buscas bibliográficas. A qualidade da análise depende dos critérios e do conteúdo fornecido. A LLM pode cometer erros factuais, omitir informações ou produzir classificações inconsistentes, como demonstrado pela tradução incorreta no nível intermediário. A validação estrutural da resposta não garante correção semântica. A decisão final permanece humana.
 
-As respostas da LLM podem apresentar erros de interpretação, omissões ou classificações inadequadas. Na execução real do nível intermediário, foi observada a substituição incorreta de chumbo por prata na justificativa, apesar da reprodução correta do trecho original nas evidências.
+A integração depende de internet, credencial, disponibilidade e limites do provedor. Os testes simulados não comprovam todos os comportamentos possíveis da API. A reprodução foi realizada no mesmo computador, com ambiente virtual independente em Windows; outros sistemas operacionais não foram verificados. As dependências diretas estão fixadas, mas as transitivas não integralmente. As verificações de segurança e de logs são direcionadas, não auditorias completas.
 
-A qualidade da análise depende da clareza dos critérios fornecidos pelo usuário e do conteúdo do resumo.
+## 7. Utilização de inteligência artificial
 
-O funcionamento com chamadas reais depende da disponibilidade do provedor, da validade da credencial e dos limites de utilização da API.
+O ChatGPT foi utilizado como apoio ao planejamento incremental, elaboração e revisão de código Python, construção do prompt, criação de testes, interpretação de saídas do terminal, orientação de comandos Git e preparação da documentação. Foram aproveitadas sugestões de modularização, simulação de credenciais, tratamento de exceções, configuração externa e logs. As sugestões foram verificadas por execução local, testes automatizados, chamadas reais e clonagem independente. A falha de descoberta dos scripts experimentais e o problema de configuração do `.env` exigiram diagnóstico e reteste. A interpretação química da resposta intermediária foi revisada e o erro preservado como evidência. A responsabilidade pelas decisões e pela revisão final permanece com a desenvolvedora. Não foi mantido registro completo das versões do ChatGPT utilizadas.
 
-Os testes automatizados verificam comportamentos específicos do código, mas não validam a precisão científica das classificações.
+## 8. Situação da entrega
 
-A verificação de reprodutibilidade foi realizada em ambiente Windows com Python 3.13, não tendo sido estendida a outros sistemas operacionais.
+- [x] Tag `p0-basico` publicada.
+- [x] Pull request #1 integrado à `main` (`8fa541c`).
+- [x] Tag `p0-intermediario` publicada.
+- [x] Implementação avançada publicada na branch de desenvolvimento.
+- [x] Suíte de 28 testes e execução real reproduzidas em ambiente independente.
+- [x] Evidências e ocorrências consolidadas na documentação.
+- [x] Gravação e publicação do vídeo demonstrativo; inclusão do link na documentação: [SciScreen — Apresentação P0](https://www.youtube.com/watch?v=E5CkL4j90FU).
+- [ ] Integração final à `main` e publicação da tag `p0-avancado`.
+- [ ] Entrega no Moodle e avaliações por pares.
 
-Embora as versões das dependências diretas estejam especificadas no arquivo `requirements.txt`, as dependências transitivas não estão integralmente fixadas, podendo ocorrer variações em instalações futuras.
+## 9. Reflexão final
 
-## 7. Próximas etapas
+O desenvolvimento do SciScreen demonstrou a viabilidade de um fluxo pequeno de integração com LLM, desde a entrada textual até a apresentação de uma análise preliminar. A evolução de cinco para onze e posteriormente 28 testes mostrou a importância de separar responsabilidades, simular falhas e verificar o código em um ambiente independente. A reprodução revelou problemas que não eram evidentes durante o desenvolvimento, reforçando a necessidade de instruções precisas e de testes independentes das credenciais.
 
-### 7.1. Atividades concluídas
-
-- Implementação do fluxo principal de interação com a LLM;
-- Integração com a API GroqCloud;
-- Execução de uma chamada real à LLM;
-- Implementação de testes automatizados para o serviço de LLM;
-- Configuração da proteção local das credenciais;
-- Publicação do código-fonte e da documentação inicial no GitHub;
-- Documentação de um exemplo ilustrativo de entrada e saída no README;
-- Instalação das dependências em ambiente virtual independente;
-- Identificação e correção das falhas de reprodutibilidade dos testes;
-- Verificação dos quatro testes do serviço de LLM utilizando a versão corrigida publicada no GitHub;
-- Atualização do README com os resultados da verificação em ambiente limpo;
-- Execução conjunta dos cinco testes automatizados em ambiente independente;
-- Verificação direcionada do histórico e da proteção das credenciais.
-
-- Publicação da tag `p0-basico`;
-- Criação da branch `desenvolvimento-intermediario`;
-- Publicação da branch de desenvolvimento no GitHub e integração à branch principal por meio do pull request #1 (commit `8fa541c`);
-- Refatoração do serviço de LLM e ampliação da suíte para onze testes;
-- Execução real após a refatoração e identificação de erro científico na resposta.
-
-### 7.2. Atividades pendentes
-
-- Atualizar o README com as melhorias do nível intermediário;
-- Reproduzir os 11 testes automatizados em ambiente independente;
-- Consolidar as evidências de execução da aplicação;
-- Organizar as evidências dos níveis da capacitação;
-- Publicar a tag `p0-intermediario`;
-- Consolidar os requisitos do nível avançado e publicar a tag `p0-avancado`;
-- Desenvolver e documentar as etapas subsequentes do P0;
-- Preparar o vídeo demonstrativo;
-- Concluir as atividades de avaliação por pares previstas na capacitação.
-
-## 8. Considerações parciais
-
-Até esta etapa, o SciScreen demonstrou ser capaz de receber informações científicas, construir um prompt, consultar uma LLM e apresentar uma análise preliminar no terminal.
-
-Os testes realizados demonstraram o tratamento de situações específicas de erro, incluindo ausência de credenciais, falhas de autenticação e problemas de comunicação.
-
-A verificação em ambiente independente permitiu identificar uma limitação nos testes automatizados que não havia sido observada no ambiente original de desenvolvimento.
-
-A correção implementada eliminou a dependência dos testes em relação à configuração local das credenciais, permitindo a aprovação dos quatro cenários avaliados na versão publicada do projeto.
-
-Esse processo evidenciou um ciclo de desenvolvimento composto por implementação, teste, identificação de falha, diagnóstico, correção, versionamento e nova verificação.
-
-No nível intermediário, a refatoração ampliou o tratamento explícito de falhas e a cobertura planejada dos testes. A chamada real confirmou a continuidade do fluxo, mas revelou um erro de interpretação química, reforçando a necessidade de revisão humana.
-
-O projeto permanece em desenvolvimento, com foco na consolidação da reprodutibilidade, na documentação das evidências e na conclusão dos requisitos da capacitação.
+O erro de interpretação química observado no nível intermediário mostrou que uma resposta bem estruturada não é necessariamente correta. O aprimoramento do prompt e os resultados posteriores foram úteis, mas não substituem uma avaliação científica sistemática. O principal aprendizado técnico foi a necessidade de combinar implementação, teste, diagnóstico, correção, versionamento e documentação. O SciScreen permanece uma ferramenta experimental de apoio à decisão humana.
