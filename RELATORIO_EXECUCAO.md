@@ -366,7 +366,9 @@ O ChatGPT foi utilizado como apoio ao planejamento incremental, elaboração e r
 - [x] Suíte de 28 testes e execução real reproduzidas em ambiente independente.
 - [x] Evidências e ocorrências consolidadas na documentação.
 - [x] Gravação e publicação do vídeo demonstrativo; inclusão do link na documentação: [SciScreen — Apresentação P0](https://www.youtube.com/watch?v=E5CkL4j90FU).
-- [ ] Integração final à `main` e publicação da tag `p0-avancado`.
+- [x] Pull request #2 integrado à `main` (`188339a`).
+- [x] Reexecução dos 28 testes automatizados na branch principal, com aprovação.
+- [ ] Publicação da tag `p0-avancado`.
 - [ ] Entrega no Moodle e avaliações por pares.
 
 ## 9. Reflexão final

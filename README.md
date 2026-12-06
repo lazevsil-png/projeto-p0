@@ -4,7 +4,7 @@
 
 Ferramenta de apoio à triagem inicial de artigos científicos por meio da análise semântica de resumos com modelos de linguagem.
 
-Python 3.13 · GroqCloud API · **Nível avançado em finalização**
+Python 3.13 · GroqCloud API · **Nível avançado concluído**
 
 ---
 
@@ -113,7 +113,7 @@ git clone https://github.com/lazevsil-png/projeto-p0.git
 cd projeto-p0
 ```
 
-Durante a finalização do nível avançado, a versão validada encontra-se na branch `desenvolvimento-avancado`. Para reproduzir especificamente essa versão antes da integração à main, execute `git switch desenvolvimento-avancado` após clonar.
+A versão avançada foi integrada à branch `main`. Para reproduzir a versão final da entrega, utilize a tag `p0-avancado` após sua publicação.
 
 ### Criar o ambiente virtual
 
@@ -308,9 +308,11 @@ Projeto desenvolvido no âmbito do **P0 — Primeiro fluxo com LLM**, da capacit
 | --- | --- |
 | Básico | [p0-basico](https://github.com/lazevsil-png/projeto-p0/tree/p0-basico) |
 | Intermediário | [p0-intermediario](https://github.com/lazevsil-png/projeto-p0/tree/p0-intermediario) |
-| Avançado | Implementação e validação independente concluídas; publicação final pendente |
+| Avançado | Implementação, testes e validação independente concluídos |
 
 O nível intermediário foi integrado pelo [pull request #1](https://github.com/lazevsil-png/projeto-p0/pull/1), commit de merge `8fa541c`.
+
+O nível avançado foi integrado pelo [pull request #2](https://github.com/lazevsil-png/projeto-p0/pull/2), commit de merge `188339a`. Os 28 testes automatizados foram novamente aprovados na branch principal.
 
 | Commit avançado | Implementação |
 | --- | --- |
@@ -327,7 +329,8 @@ O nível intermediário foi integrado pelo [pull request #1](https://github.com/
 - [x] Instalação, testes e execução real em ambiente independente.
 - [x] Consolidação final do relatório de execução.
 - [x] Vídeo demonstrativo.
-- [ ] Integração final à main e publicação da tag `p0-avancado`.
+- [x] Integração final à main pelo pull request #2.
+- [ ] Publicação da tag `p0-avancado`.
 - [ ] Entrega e demais atividades da capacitação.
 
 Consulte o [Relatório de Execução](RELATORIO_EXECUCAO.md) para a evolução, decisões técnicas, evidências e limitações.
