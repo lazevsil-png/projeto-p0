@@ -325,8 +325,8 @@ O nível intermediário foi integrado pelo [pull request #1](https://github.com/
 - [x] Configuração externa e logs de execução.
 - [x] Ampliação para 28 testes automatizados.
 - [x] Instalação, testes e execução real em ambiente independente.
-- [ ] Consolidação final do relatório de execução.
-- [ ] Vídeo demonstrativo.
+- [x] Consolidação final do relatório de execução.
+- [x] Vídeo demonstrativo.
 - [ ] Integração final à main e publicação da tag `p0-avancado`.
 - [ ] Entrega e demais atividades da capacitação.
 
@@ -334,7 +334,7 @@ Consulte o [Relatório de Execução](RELATORIO_EXECUCAO.md) para a evolução, 
 
 ## 09 | Demonstração
 
-Vídeo demonstrativo: publicação pendente. O link será inserido antes da entrega final.
+**Vídeo demonstrativo:** [Assistir à apresentação do SciScreen no YouTube](https://www.youtube.com/watch?v=E5CkL4j90FU)
 
 ---
 
